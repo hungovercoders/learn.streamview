@@ -1,4 +1,4 @@
-# learn.streamview — agent context
+# learn.streamview: agent context
 
 The code behind a [hungovercoders](https://hungovercoders.com) tutorial: Amazon EventBridge on AWS Emulator, shown live in streamview. `CLAUDE.md` is a one-line `@AGENTS.md` include.
 

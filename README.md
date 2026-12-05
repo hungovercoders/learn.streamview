@@ -24,7 +24,7 @@ mise.toml       aws-cli, jq and task for anyone using mise
 
 - [streamview](https://www.eventcatalog.dev/tools/streamview/docs/how-to/install-streamview), or Docker to run its image
 - The [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), [jq](https://jqlang.org) and [task](https://taskfile.dev). `mise install` gets all three
-- Docker on macOS and Windows, where AWS Emulator has no native package. On Linux and WSL the script downloads the emulator itself
+- For AWS Emulator: on Linux and WSL the script downloads it, which needs curl, gpg, gpgv and dpkg-deb (a Debian or Ubuntu has them). Without those, and on macOS, it needs Docker. On Windows, use WSL
 
 ## Run it
 

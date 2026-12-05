@@ -19,6 +19,7 @@ QARN=$(aws sqs get-queue-attributes --queue-url "$QURL" \
 log "tap queue $QARN"
 
 # An empty prefix matches every source, so the rule copies every event on the bus.
+# Checked on AWS Emulator 1.0.545 and 1.0.1046: both deliver for it.
 RULE_ARN=$(aws events put-rule --name "$TAP_RULE" --event-bus-name "$BUS" \
   --event-pattern '{"source":[{"prefix":""}]}' --query RuleArn --output text)
 log "rule $RULE_ARN"
