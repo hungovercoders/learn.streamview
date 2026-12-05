@@ -63,6 +63,8 @@ task up
 task view:adapter     # in place of task setup and task view
 ```
 
+With a bus per domain, name them all and each becomes a channel of its own on the one page: `BUS=orders,payments,shipping task view:adapter`.
+
 It is a prototype and has only run against AWS Emulator. The [tutorial](./docs/1.eventbridge_streamview.md#the-adapter-prototype) has the detail.
 
 ## Settings

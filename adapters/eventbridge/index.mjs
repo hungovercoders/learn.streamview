@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// streamview-source-eventbridge: reads an Amazon EventBridge bus and prints every event as
+// streamview-source-eventbridge: reads Amazon EventBridge buses and prints every event as
 // a CloudEvent, one JSON object per line, for `streamview serve -`.
 //
 //   node index.mjs --bus beer-shop --correlation-field orderId | streamview serve -
+//   node index.mjs --bus orders,payments,shipping --correlation-field orderId | streamview serve -
 //
 // A prototype, written in the shape of the adapters that ship with streamview.
 //
 // It only listens. A bus keeps no log to read, and an SQS message is gone once a consumer
 // of its queue takes it, so this program never reads a queue that belongs to your
-// services. It makes a queue of its own instead, and a rule on the bus that sends a copy
-// of every event to that queue. Your own rules and their targets are not touched.
+// services. For each bus it makes a queue of its own instead, and a rule on the bus that
+// sends a copy of every event to that queue. Your own rules and their targets are not touched.
 //
-// When this program stops it removes the rule and the queue. If it is killed before it
+// When this program stops it removes its rules and queues. If it is killed before it
 // can, they stay: the queue keeps messages for one hour only, and
 // `node index.mjs --bus NAME --cleanup` removes what earlier runs left.
 //
@@ -28,7 +29,8 @@ const flag = (name, fallback) => { const at = args.indexOf(name); return at >= 0
 if (args.includes('--help')) {
   console.error(`streamview-source-eventbridge
 
-  --bus NAME                    the event bus to read; default: default
+  --bus NAME[,..]               the event buses to read; default: default. Each bus is
+                                a channel of its own on the page
   --region NAME                 the AWS Region; default: that of your AWS configuration
   --endpoint URL                send the AWS calls to this address, for an emulator.
                                 AWS_ENDPOINT_URL does the same
@@ -39,21 +41,22 @@ if (args.includes('--help')) {
                                 orderId. Use a period to go into an object
   --type-prefix TEXT            put before the detail-type to make the type of wrapped events
   --cleanup                     remove the rules and queues that earlier runs left on
-                                this bus, and stop
+                                these buses, and stop
 
   Credentials come from the usual places of the AWS SDK: the environment, a profile
   (AWS_PROFILE), or the role of the computer.`);
   process.exit(0);
 }
 
-const bus = flag('--bus', 'default');
+const buses = [...new Set(flag('--bus', 'default').split(',').map((item) => item.trim()).filter(Boolean))];
 const region = flag('--region', undefined);
 const endpoint = flag('--endpoint', undefined);
 const pattern = flag('--pattern', '{"source":[{"prefix":""}]}');
 const correlationFields = (flag('--correlation-field', '') || '').split(',').map((item) => item.trim()).filter(Boolean);
 const typePrefix = flag('--type-prefix', '');
 const PREFIX = 'streamview-tap-';                       // of every rule and queue we make
-const name = PREFIX + randomBytes(4).toString('hex');   // of this run's rule and queue
+// One for each bus: the name of this run's rule and queue there, and what is made so far.
+const taps = buses.map((bus) => ({ bus, name: PREFIX + randomBytes(4).toString('hex'), queueUrl: null, ruleMade: false }));
 const note = (...parts) => console.error('[eventbridge]', ...parts);   // stdout is for events only
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -78,8 +81,8 @@ function countWrapped(hasCorrelation) {
 }
 
 // `envelope` is the event as EventBridge delivers it. `sent` is the time, in milliseconds,
-// at which EventBridge put it in our queue.
-function toCloudEvent(envelope, sent) {
+// at which EventBridge put it in our queue. `bus` is the bus it came from.
+function toCloudEvent(envelope, sent, bus) {
   const detail = envelope.detail;
 
   // The detail is the whole CloudEvent.
@@ -119,10 +122,10 @@ async function write(text) {
 }
 
 // ---- our rule and our queue -------------------------------------------------------------
-let queueUrl = null, ruleMade = false, stopping = false;
+let stopping = false;
 const waiting = new AbortController();      // ends the long poll when we stop
 
-async function remove(rule, url) {
+async function remove(bus, rule, url) {
   if (rule) {
     await events.send(new RemoveTargetsCommand({ Rule: rule, EventBusName: bus, Ids: ['streamview'] })).catch(() => {});
     await events.send(new DeleteRuleCommand({ Name: rule, EventBusName: bus })).catch((error) => note('cannot delete the rule', rule + ':', error.message));
@@ -130,12 +133,18 @@ async function remove(rule, url) {
   if (url) await sqs.send(new DeleteQueueCommand({ QueueUrl: url })).catch((error) => note('cannot delete the queue:', error.message));
 }
 
+// Removes what this run made for one bus, whole or half made.
+async function clear(tap) {
+  await remove(tap.bus, tap.ruleMade ? tap.name : null, tap.queueUrl);
+  tap.ruleMade = false; tap.queueUrl = null;
+}
+
 async function stop() {
   if (stopping) return;
   stopping = true;
   waiting.abort();
-  await Promise.race([remove(ruleMade ? name : null, queueUrl), sleep(8000)]);
-  note('removed the rule and the queue', name);
+  await Promise.race([Promise.all(taps.map(clear)), sleep(8000)]);
+  note('removed the rule and the queue', taps.map((tap) => tap.name).join(', '));
   process.exit(0);
 }
 process.on('SIGINT', stop);
@@ -146,13 +155,13 @@ process.stdout.on('error', stop);   // the reader went away
 if (process.env.STREAMVIEW_CHILD) { process.stdin.on('end', stop).on('error', stop).resume(); }
 
 // What earlier runs left behind, if they were killed before they could remove it.
-async function cleanup() {
+async function cleanup(bus) {
   let found = 0, token;
   do {
     const page = await events.send(new ListRulesCommand({ EventBusName: bus, NamePrefix: PREFIX, NextToken: token }));
     for (const rule of page.Rules || []) {
       const url = await sqs.send(new GetQueueUrlCommand({ QueueName: rule.Name })).then((answer) => answer.QueueUrl, () => null);
-      await remove(rule.Name, url);
+      await remove(bus, rule.Name, url);
       note('removed', rule.Name);
       found++;
     }
@@ -161,16 +170,17 @@ async function cleanup() {
   note(found ? 'removed ' + found + ' left by earlier runs' : 'nothing to remove on the bus ' + bus);
 }
 
-async function listen() {
+async function listen(tap) {
+  const { bus, name } = tap;
   await events.send(new DescribeEventBusCommand({ Name: bus }));     // fails if there is no such bus
 
   // Our own queue. One hour of retention: if we are killed and cannot delete it, it does
   // not fill up for ever. It has no effect on the queues of your services.
-  queueUrl = (await sqs.send(new CreateQueueCommand({ QueueName: name, Attributes: { MessageRetentionPeriod: '3600' }, tags: { 'made-by': 'streamview' } }))).QueueUrl;
+  const queueUrl = tap.queueUrl = (await sqs.send(new CreateQueueCommand({ QueueName: name, Attributes: { MessageRetentionPeriod: '3600' }, tags: { 'made-by': 'streamview' } }))).QueueUrl;
   const queueArn = (await sqs.send(new GetQueueAttributesCommand({ QueueUrl: queueUrl, AttributeNames: ['QueueArn'] }))).Attributes.QueueArn;
 
   const ruleArn = (await events.send(new PutRuleCommand({ Name: name, EventBusName: bus, EventPattern: pattern, Description: 'A copy of the events of this bus for streamview. Safe to delete.' }))).RuleArn;
-  ruleMade = true;
+  tap.ruleMade = true;
   // Only this one rule may write to the queue.
   const policy = { Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: { Service: 'events.amazonaws.com' }, Action: 'sqs:SendMessage', Resource: queueArn, Condition: { ArnEquals: { 'aws:SourceArn': ruleArn } } }] };
   await sqs.send(new SetQueueAttributesCommand({ QueueUrl: queueUrl, Attributes: { Policy: JSON.stringify(policy) } }));
@@ -190,7 +200,7 @@ async function listen() {
       let envelope;
       try { envelope = JSON.parse(message.Body); } catch { continue; }
       if (!envelope || typeof envelope !== 'object' || !envelope['detail-type']) continue;
-      lines += JSON.stringify(toCloudEvent(envelope, Number(message.Attributes?.SentTimestamp || 0))) + '\n';
+      lines += JSON.stringify(toCloudEvent(envelope, Number(message.Attributes?.SentTimestamp || 0), bus)) + '\n';
     }
     await write(lines);
     await sqs.send(new DeleteMessageBatchCommand({ QueueUrl: queueUrl, Entries: messages.map((message, index) => ({ Id: String(index), ReceiptHandle: message.ReceiptHandle })) }));
@@ -198,27 +208,28 @@ async function listen() {
 }
 
 if (args.includes('--cleanup')) {
-  try { await cleanup(); process.exit(0); } catch (error) { note('cannot clean up:', error.message); process.exit(1); }
+  try { for (const bus of buses) await cleanup(bus); process.exit(0); } catch (error) { note('cannot clean up:', error.message); process.exit(1); }
 }
 
 // Keep trying: the network may drop, and an emulator may start after we do.
-let failures = 0;
-for (;;) {
-  try {
-    await listen();
-  } catch (error) {
-    if (stopping) break;
-    if (error.name === 'ResourceNotFoundException' && !ruleMade) { note('there is no event bus', bus); process.exit(2); }
-    if (/AccessDenied|not authorized|UnrecognizedClient|InvalidClientTokenId|CredentialsProviderError/i.test(error.name + ' ' + error.message)) {
-      note('AWS refused:', error.message);
-      await remove(ruleMade ? name : null, queueUrl);
-      process.exit(2);
+async function follow(tap) {
+  let failures = 0;
+  while (!stopping) {
+    try {
+      await listen(tap);
+    } catch (error) {
+      if (stopping) break;
+      if (error.name === 'ResourceNotFoundException' && !tap.ruleMade) { note('there is no event bus', tap.bus); await Promise.all(taps.map(clear)); process.exit(2); }
+      if (/AccessDenied|not authorized|UnrecognizedClient|InvalidClientTokenId|CredentialsProviderError/i.test(error.name + ' ' + error.message)) {
+        note('AWS refused:', error.message);
+        await Promise.all(taps.map(clear));
+        process.exit(2);
+      }
+      if (failures++ % 15 === 0) note('cannot read the bus', tap.bus + ':', error.message, '· trying again');
+      await clear(tap);   // start clean: the rule and queue of this run may be half made
     }
-    if (failures++ % 15 === 0) note('cannot read the bus', bus + ':', error.message, '· trying again');
-    // Start clean: the rule and queue of this run may be half made.
-    await remove(ruleMade ? name : null, queueUrl);
-    ruleMade = false; queueUrl = null;
+    if (stopping) break;
+    await sleep(2000);
   }
-  if (stopping) break;
-  await sleep(2000);
 }
+await Promise.all(taps.map(follow));
