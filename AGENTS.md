@@ -6,6 +6,7 @@ The code behind a [hungovercoders](https://hungovercoders.com) tutorial: Amazon 
 
 - `README.md` is the short version: what it is, the post it backs, and the quick start.
 - `docs/1.eventbridge_streamview.md` is the do-it-by-hand tutorial. Its images live in `docs/images/`.
+- `adapters/eventbridge/` is a prototype streamview adapter in Node.js, written in the shape of the adapters that ship with streamview. `scripts/adapter.sh` runs it.
 - `scripts/` holds everything that runs. `Taskfile.yml` wraps the scripts, and tools come from `mise.toml`.
 
 ## Rules for the scripts

@@ -1,0 +1,15 @@
+{
+  "name": "streamview-source-eventbridge",
+  "version": "0.0.1",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Reads an Amazon EventBridge bus and prints each event as a CloudEvent, one JSON object per line",
+  "bin": {
+    "streamview-source-eventbridge": "index.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-eventbridge": "^3.700.0",
+    "@aws-sdk/client-sqs": "^3.700.0"
+  }
+}

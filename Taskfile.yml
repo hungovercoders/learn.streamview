@@ -26,6 +26,11 @@ tasks:
     cmds:
       - ./scripts/tap.sh | docker run -i --rm -p 127.0.0.1:4747:4747 ghcr.io/event-catalog/streamview serve -
 
+  view:adapter:
+    desc: Same as view, through the prototype adapter in place of setup and tap (needs Node.js)
+    cmds:
+      - ./scripts/adapter.sh | streamview serve - --open
+
   publish:
     desc: Send beer orders to the bus (COUNT=10 to stop after 10)
     cmds: [./scripts/publish.sh]

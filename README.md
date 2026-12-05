@@ -15,6 +15,7 @@ The code behind a [hungovercoders](https://hungovercoders.com) tutorial on watch
 
 ```txt
 scripts/        the emulator, the bus and tap, the beer order publisher and the tap itself
+adapters/       a prototype EventBridge adapter for streamview, in Node.js
 docs/           the tutorial and its images
 Taskfile.yml    task up | setup | view | view:docker | publish | down
 mise.toml       aws-cli, jq and task for anyone using mise
@@ -52,6 +53,17 @@ streamview [has no EventBridge adapter](https://www.eventcatalog.dev/tools/strea
 ![A publisher script sends beer orders to the beer-shop EventBridge bus. The bus delivers to your real consumers through their own rules, and a catch-all rule copies every event to an SQS queue called streamview-tap. The tap.sh script turns each event into a CloudEvent and streamview shows them in the browser, one lane per detail-type](docs/images/eventbridge-tap.svg)
 
 Your real consumers keep their own queues, so the tap takes nothing from them. Never point `tap.sh` at a consumer's queue: it deletes what it reads.
+
+## The adapter prototype
+
+`adapters/eventbridge/index.mjs` does what `setup.sh` and `tap.sh` do together, in one Node.js program written in the shape of the [adapters that ship with streamview](https://github.com/event-catalog/streamview/tree/main/adapters). It makes a rule and a queue of its own on the bus, prints each event as a CloudEvent, and removes both when it stops.
+
+```bash
+task up
+task view:adapter     # in place of task setup and task view
+```
+
+It is a prototype and has only run against AWS Emulator. The [tutorial](./docs/1.eventbridge_streamview.md#the-adapter-prototype) has the detail.
 
 ## Settings
 
