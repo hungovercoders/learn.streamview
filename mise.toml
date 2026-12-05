@@ -1,0 +1,4 @@
+[tools]
+aws-cli = "latest"
+jq = "latest"
+task = "latest"

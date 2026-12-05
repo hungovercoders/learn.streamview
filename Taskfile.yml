@@ -1,0 +1,50 @@
+version: "3"
+
+env:
+  EMULATOR_ARCH:
+    sh: '[ "$(uname -m)" = "arm64" ] || [ "$(uname -m)" = "aarch64" ] && echo aarch64 || echo x86_64'
+
+tasks:
+  default:
+    desc: Start AWS Emulator, create the bus and tap, and open streamview
+    cmds:
+      - task: up
+      - task: setup
+      - task: view
+
+  up:
+    desc: Build and start AWS Emulator, and wait until it answers
+    cmds:
+      - mkdir -p ~/.aws/emulator
+      - docker compose up -d --build
+      - |
+        printf 'waiting for AWS Emulator'
+        for i in $(seq 1 60); do
+          if bash -c '. scripts/env.sh && aws sts get-caller-identity' >/dev/null 2>&1; then
+            echo " ready"; exit 0
+          fi
+          printf '.'; sleep 2
+        done
+        echo; echo "AWS Emulator did not answer. Check: docker compose logs aws-emulator"; exit 1
+
+  setup:
+    desc: Create the bus, the tap queue and the catch-all rule
+    cmds: [./scripts/setup.sh]
+
+  view:
+    desc: Pipe the tap into streamview and open the browser
+    cmds:
+      - ./scripts/tap.sh | streamview serve - --open
+
+  view:docker:
+    desc: Same as view, with streamview in Docker (open http://localhost:4747)
+    cmds:
+      - ./scripts/tap.sh | docker run -i --rm -p 127.0.0.1:4747:4747 ghcr.io/event-catalog/streamview serve -
+
+  publish:
+    desc: Send mock orders to the bus (COUNT=10 to stop after 10)
+    cmds: [./scripts/publish.sh]
+
+  down:
+    desc: Stop AWS Emulator (its resources are lost)
+    cmds: [docker compose down]
