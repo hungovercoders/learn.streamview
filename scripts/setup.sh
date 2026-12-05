@@ -18,11 +18,9 @@ QARN=$(aws sqs get-queue-attributes --queue-url "$QURL" \
   --attribute-names QueueArn --query Attributes.QueueArn --output text)
 log "tap queue $QARN"
 
-# Matches every event your account puts on the bus. An exact account match,
-# because AWS Emulator never delivers for an empty {"prefix": ""} pattern.
-ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+# An empty prefix matches every source, so the rule copies every event on the bus.
 RULE_ARN=$(aws events put-rule --name "$TAP_RULE" --event-bus-name "$BUS" \
-  --event-pattern "{\"account\":[\"$ACCOUNT\"]}" --query RuleArn --output text)
+  --event-pattern '{"source":[{"prefix":""}]}' --query RuleArn --output text)
 log "rule $RULE_ARN"
 
 # Lets EventBridge write to the queue. Needed on real AWS and on AWS Emulator.
