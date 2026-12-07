@@ -44,7 +44,7 @@ In a second terminal:
 task publish    # rounds of beer until Ctrl-C  (COUNT=20 task publish for 20)
 ```
 
-Open <http://localhost:4747> if the browser did not open by itself. No streamview install? Use `task view:docker` in place of `task view`. When you are done, `task down` stops the emulator.
+Open <http://localhost:4747> if the browser did not open by itself. Without streamview installed, use `task view:docker` in place of `task view`. When you are done, `task down` stops the emulator.
 
 ## How it works
 
