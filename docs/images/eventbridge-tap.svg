@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 350" role="img" aria-labelledby="tapTitle tapDesc">
   <title id="tapTitle">Tapping an EventBridge bus into streamview</title>
-  <desc id="tapDesc">A flow in two rows. On the top row a publisher script sends beer orders with PutEvents to the beer-shop event bus in EventBridge, and the bus delivers to your real consumers through their own rules, drawn dashed because they are untouched. A second arrow leaves the bus downwards, labelled catch-all rule, to the bottom row. There an SQS queue called streamview-tap receives a copy of every event, the tap.sh script reads the queue and turns each EventBridge envelope into a CloudEvent, and streamview serve reads those from standard input and shows them in the browser on localhost port 4747, one lane per detail-type. The bus and the queue sit on a band labelled AWS Emulator or a real AWS account, and the script and streamview sit on a band labelled your laptop.</desc>
+  <desc id="tapDesc">A flow in two rows. On the top row a publisher script sends rounds of beer with PutEvents to the taproom event bus in EventBridge, and the bus delivers to your real consumers through their own rules, drawn dashed because they are untouched. A second arrow leaves the bus downwards, labelled catch-all rule, to the bottom row. There an SQS queue called streamview-tap receives a copy of every event, the tap.sh script reads the queue and turns each EventBridge envelope into a CloudEvent, and streamview serve reads those from standard input and shows them in the browser on localhost port 4747, one lane per detail-type. The bus and the queue sit on a band labelled AWS Emulator or a real AWS account, and the script and streamview sit on a band labelled your laptop.</desc>
   <defs>
     <style>
       .h { font-family: 'Lora', Georgia, Cambria, serif; font-size: 14px; font-weight: 700; fill: rgb(34, 41, 57); }
@@ -29,14 +29,14 @@
   <rect x="20" y="60" width="150" height="20" rx="6" fill="rgb(96, 115, 159)"/>
   <text x="95" y="74" text-anchor="middle" class="pill">PUBLISHER</text>
   <text x="30" y="100" class="label">publish.sh</text>
-  <text x="30" y="118" class="body">Beer orders, payments</text>
-  <text x="30" y="134" class="body">and shipments</text>
+  <text x="30" y="118" class="body">Beer bought, poured,</text>
+  <text x="30" y="134" class="body">drunk and spilled</text>
 
   <!-- bus -->
   <rect x="215" y="60" width="220" height="90" rx="6" fill="#fff" stroke="#2337ff" stroke-width="1.5"/>
   <rect x="215" y="60" width="220" height="20" rx="6" fill="#2337ff"/>
   <text x="325" y="74" text-anchor="middle" class="pill">EVENTBRIDGE BUS</text>
-  <text x="227" y="100" class="label">beer-shop</text>
+  <text x="227" y="100" class="label">taproom</text>
   <text x="227" y="118" class="body">Every event lands here, with a</text>
   <text x="227" y="134" class="body">source and a detail-type</text>
 

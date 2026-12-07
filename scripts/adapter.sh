@@ -8,7 +8,7 @@
 # BUS can name more than one bus, with commas: each becomes a channel of its own.
 #
 #   ./scripts/adapter.sh | streamview serve - --open
-#   BUS=orders,payments,shipping ./scripts/adapter.sh | streamview serve - --open
+#   BUS=till,bar,tables ./scripts/adapter.sh | streamview serve - --open
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/env.sh
@@ -30,5 +30,5 @@ if [ "${USE_REAL_AWS:-0}" != "1" ]; then
   done
 fi
 
-exec node adapters/eventbridge/index.mjs --bus "$BUS" --correlation-field orderId \
+exec node adapters/eventbridge/index.mjs --bus "$BUS" --correlation-field roundId \
   ${emulator[@]+"${emulator[@]}"} "$@"

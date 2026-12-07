@@ -2,7 +2,7 @@
 # By default everything points at AWS Emulator on https://127.0.0.1:9297.
 # Set USE_REAL_AWS=1 to use your normal AWS profile instead.
 
-: "${BUS:=beer-shop}"
+: "${BUS:=taproom}"
 : "${TAP_QUEUE:=streamview-tap}"
 : "${TAP_RULE:=streamview-tap-all}"
 : "${EMULATOR_PORT:=9297}"

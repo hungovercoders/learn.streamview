@@ -14,7 +14,7 @@ log "tapping $QURL (bus $BUS)"
 
 # EventBridge envelope -> CloudEvent that streamview understands.
 # broker "eventbridge" gives the lane the EventBridge icon,
-# detail.orderId (or detail.correlationId) joins one order across lanes.
+# detail.roundId (or detail.correlationId) joins one round across lanes.
 TO_CLOUDEVENT='
   .Messages[]?.Body | fromjson | {
     specversion: "1.0",
@@ -24,7 +24,7 @@ TO_CLOUDEVENT='
     time: .time,
     broker: "eventbridge",
     channel: $bus,
-    correlationid: (.detail.orderId // .detail.correlationId // null),
+    correlationid: (.detail.roundId // .detail.correlationId // null),
     data: .detail
   } | with_entries(select(.value != null))'
 

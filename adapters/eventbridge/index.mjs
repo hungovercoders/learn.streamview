@@ -2,8 +2,8 @@
 // streamview-source-eventbridge: reads Amazon EventBridge buses and prints every event as
 // a CloudEvent, one JSON object per line, for `streamview serve -`.
 //
-//   node index.mjs --bus beer-shop --correlation-field orderId | streamview serve -
-//   node index.mjs --bus orders,payments,shipping --correlation-field orderId | streamview serve -
+//   node index.mjs --bus taproom --correlation-field roundId | streamview serve -
+//   node index.mjs --bus till,bar,tables --correlation-field roundId | streamview serve -
 //
 // A prototype, written in the shape of the adapters that ship with streamview.
 //

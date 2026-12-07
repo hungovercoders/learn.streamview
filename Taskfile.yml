@@ -32,7 +32,7 @@ tasks:
       - ./scripts/adapter.sh | streamview serve - --open
 
   publish:
-    desc: Send beer orders to the bus (COUNT=10 to stop after 10)
+    desc: Send rounds of beer to the bus (COUNT=10 to stop after 10)
     cmds: [./scripts/publish.sh]
 
   down:
