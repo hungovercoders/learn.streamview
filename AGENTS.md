@@ -21,7 +21,7 @@ The code behind a [hungovercoders](https://hungovercoders.com) tutorial: Amazon 
 
 ## Rules for the words
 
-- British English. No em-dashes. Example data is the Tiny Rebel beer shop, never alice and bob.
+- British English. No em-dashes. Example data is a night at a bar that pours Tiny Rebel beer, never alice and bob.
 - The tutorial is a route through the vendors' docs, not a replacement for them. Every page ends
   with `## Sources and further reading`.
 - A limit of a tool needs the command that showed it or a link to the vendor saying so.

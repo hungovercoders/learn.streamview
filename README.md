@@ -1,8 +1,8 @@
 # learn.streamview
 
-The code behind a [hungovercoders](https://hungovercoders.com) tutorial on watching **Amazon EventBridge** events live in **[streamview](https://www.eventcatalog.dev/tools/streamview)**, the event timeline from the [EventCatalog](https://www.eventcatalog.dev) team. A made-up shop sells Tiny Rebel beer by the case, every order goes onto an event bus, and streamview shows each one as it happens. It all runs on [AWS Emulator](https://github.com/aws/aws-emulator), so no AWS account is needed.
+The code behind a [hungovercoders](https://hungovercoders.com) tutorial on watching **Amazon EventBridge** events live in **[streamview](https://www.eventcatalog.dev/tools/streamview)**, the event timeline from the [EventCatalog](https://www.eventcatalog.dev) team. A made-up bar pours Tiny Rebel beer, every pint bought, poured, drunk or spilled goes onto an event bus, and streamview shows each one as it happens. It all runs on [AWS Emulator](https://github.com/aws/aws-emulator), so no AWS account is needed.
 
-![The streamview page filling with live events from an EventBridge bus on AWS Emulator. Four lanes, OrderPlaced, PaymentTaken, PaymentFailed and OrderShipped, gain a bar for each event. Failed payments are red and one OrderPlaced event with a changed shape is amber](docs/images/beer-orders-live.gif)
+![The streamview page filling with live events from an EventBridge bus on AWS Emulator. Five lanes, BeerBought, BeerPoured, BeerDrunk, BeerSpilled and CardDeclined, gain a bar for each event. Declined cards are red and one BeerBought event with a changed shape is amber](docs/images/bar-night-live.gif)
 
 ## The tutorial
 
@@ -14,7 +14,7 @@ The code behind a [hungovercoders](https://hungovercoders.com) tutorial on watch
 ## What is in here
 
 ```txt
-scripts/        the emulator, the bus and tap, the beer order publisher and the tap itself
+scripts/        the emulator, the bus and tap, the publisher that plays the bar and the tap itself
 adapters/       a prototype EventBridge adapter for streamview, in Node.js
 docs/           the tutorial and its images
 Taskfile.yml    task up | setup | view | view:docker | publish | down
@@ -41,16 +41,16 @@ task            # starts AWS Emulator, creates the bus and the tap, opens stream
 In a second terminal:
 
 ```bash
-task publish    # beer orders until Ctrl-C  (COUNT=20 task publish for 20)
+task publish    # rounds of beer until Ctrl-C  (COUNT=20 task publish for 20)
 ```
 
-Open <http://localhost:4747> if the browser did not open by itself. No streamview install? Use `task view:docker` in place of `task view`. When you are done, `task down` stops the emulator.
+Open <http://localhost:4747> if the browser did not open by itself. Without streamview installed, use `task view:docker` in place of `task view`. When you are done, `task down` stops the emulator.
 
 ## How it works
 
 streamview [has no EventBridge adapter](https://www.eventcatalog.dev/tools/streamview/docs/reference/limits), so the repo adds a tap. A catch-all rule copies every event on the bus into a queue that exists only for streamview, and `scripts/tap.sh` turns each one into a [CloudEvent](https://www.eventcatalog.dev/tools/streamview/docs/reference/event-format) for `streamview serve -` to read.
 
-![A publisher script sends beer orders to the beer-shop EventBridge bus. The bus delivers to your real consumers through their own rules, and a catch-all rule copies every event to an SQS queue called streamview-tap. The tap.sh script turns each event into a CloudEvent and streamview shows them in the browser, one lane per detail-type](docs/images/eventbridge-tap.svg)
+![A publisher script sends rounds of beer to the taproom EventBridge bus. The bus delivers to your real consumers through their own rules, and a catch-all rule copies every event to an SQS queue called streamview-tap. The tap.sh script turns each event into a CloudEvent and streamview shows them in the browser, one lane per detail-type](docs/images/eventbridge-tap.svg)
 
 Your real consumers keep their own queues, so the tap takes nothing from them. Never point `tap.sh` at a consumer's queue: it deletes what it reads.
 
@@ -63,7 +63,7 @@ task up
 task view:adapter     # in place of task setup and task view
 ```
 
-With a bus per domain, name them all and each becomes a channel of its own on the one page: `BUS=orders,payments,shipping task view:adapter`.
+With a bus per domain, name them all and each becomes a channel of its own on the one page: `BUS=till,bar,tables task view:adapter`.
 
 It is a prototype and has only run against AWS Emulator. The [tutorial](./docs/1.eventbridge_streamview.md#the-adapter-prototype) has the detail.
 
@@ -71,9 +71,9 @@ It is a prototype and has only run against AWS Emulator. The [tutorial](./docs/1
 
 | Variable | What it does |
 | --- | --- |
-| `BUS` | The event bus to create and tap. Default `beer-shop` |
-| `COUNT` | Orders for `publish.sh` to send. Default `0`, which means until Ctrl-C |
-| `DRIFT`, `DRIFT_AFTER` | Turn the "bad release" on or off, and after how many orders it starts. Defaults `1` and `25` |
+| `BUS` | The event bus to create and tap. Default `taproom` |
+| `COUNT` | Rounds for `publish.sh` to send. Default `0`, which means until Ctrl-C |
+| `DRIFT`, `DRIFT_AFTER` | Turn the "bad release" on or off, and after how many rounds it starts. Defaults `1` and `25` |
 | `USE_REAL_AWS` | `1` uses your normal AWS profile in place of the emulator |
 | `EMULATOR_VERSION` | The AWS Emulator version to run. Pinned in `scripts/emulator.sh` |
 
